@@ -5,7 +5,8 @@
 # Set up image version arg and cont dir arg
 ARG IMAGE_VERSION
 ARG CONT_DIR
-ARG STAGE=""
+# Base image stage suffix: "-dev" for branch builds, "" or "-test" on deploy tags
+ARG STAGE="-dev"
 
 # Starting with image already containing mamba
 FROM bioraddbg/omnition-base${STAGE}:${IMAGE_VERSION}
@@ -25,12 +26,14 @@ RUN micromamba create -f /opt/biorad/env/$MAMBA_ENV.yaml \
 
 # Install bragg
 WORKDIR /
-RUN --mount=type=secret,id=GITHUB_TOKEN git clone --branch v0.4.2 \
-    https://$(cat /run/secrets/GITHUB_TOKEN):x-oauth-basic@github.com/digitalbiology/bragg.git \
+RUN --mount=type=secret,id=GITHUB_TOKEN \
+    git -c "http.extraHeader=Authorization: Basic $(printf 'x-access-token:%s' "$(cat /run/secrets/GITHUB_TOKEN)" | base64 -w0)" \
+    clone --depth 1 --branch v0.4.2 https://github.com/digitalbiology/bragg.git \
     && cd ./bragg \
     && eval "$(micromamba shell hook --shell=bash)" \
     && micromamba activate $MAMBA_ENV \
-    && pip install -e ./
+    && pip install -e ./ \
+    && rm -rf .git* .circleci
 
 # Removing default activation commands and setting correct ones
 RUN rm /root/.bashrc

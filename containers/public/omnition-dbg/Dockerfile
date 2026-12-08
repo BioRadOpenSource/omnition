@@ -5,7 +5,8 @@
 # Set up image version arg and cont dir arg
 ARG IMAGE_VERSION
 ARG CONT_DIR
-ARG STAGE=""
+# Base image stage suffix: "-dev" for branch builds, "" or "-test" on deploy tags
+ARG STAGE="-dev"
 
 FROM rust:1.74 as dead-build
 
@@ -15,12 +16,14 @@ RUN USER=root cargo new --bin debarcoder
 
 # Install DEAD
 WORKDIR /dead
-RUN --mount=type=secret,id=GITHUB_TOKEN git clone \
-    https://$(cat /run/secrets/GITHUB_TOKEN):x-oauth-basic@github.com/digitalbiology/debarcoder.git \
+RUN --mount=type=secret,id=GITHUB_TOKEN \
+    git -c "http.extraHeader=Authorization: Basic $(printf 'x-access-token:%s' "$(cat /run/secrets/GITHUB_TOKEN)" | base64 -w0)" \
+    clone https://github.com/digitalbiology/debarcoder.git \
     && cd ./debarcoder \
     && git checkout 71c1ea2 \
     && cargo build --release \
-    && rm src/*.rs  
+    && rm src/*.rs \
+    && rm -rf .git
 
 # Copyright 2020 Bio-Rad Laboratories, Inc.
 FROM rust:1.88 as omnition-build
@@ -30,12 +33,14 @@ RUN apt-get update \
     && apt-get install -y g++ cmake libsasl2-dev build-essential \
     && apt-get install -y linux-libc-dev zlib1g zlib1g-dev
 
-RUN --mount=type=secret,id=GITHUB_TOKEN git clone \
-    https://$(cat /run/secrets/GITHUB_TOKEN):x-oauth-basic@github.com/digitalbiology/omnition-rs.git \
+RUN --mount=type=secret,id=GITHUB_TOKEN \
+    git -c "http.extraHeader=Authorization: Basic $(printf 'x-access-token:%s' "$(cat /run/secrets/GITHUB_TOKEN)" | base64 -w0)" \
+    clone https://github.com/digitalbiology/omnition-rs.git \
     && cd ./omnition-rs \
     && git checkout v0.0.3 \
     && cargo build --release \
-    && rm src/*.rs  
+    && rm src/*.rs \
+    && rm -rf .git
 
 # Starting with image already containing mamba
 FROM bioraddbg/omnition-base${STAGE}:${IMAGE_VERSION}

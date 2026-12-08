@@ -5,7 +5,8 @@
 # Set up image version arg and cont dir arg
 ARG IMAGE_VERSION
 ARG CONT_DIR
-ARG STAGE=""
+# Base image stage suffix: "-dev" for branch builds, "" or "-test" on deploy tags
+ARG STAGE="-dev"
 
 # Starting with image already containing mamba
 FROM bioraddbg/omnition-base${STAGE}:${IMAGE_VERSION}
@@ -76,10 +77,10 @@ RUN curl -sL https://deb.nodesource.com/setup_16.x | bash -
 
 # Install application
 RUN --mount=type=secret,id=GITHUB_TOKEN micromamba activate $MAMBA_ENV \
-    && git clone --branch v1.1.0-beta.6 \
-    https://$(cat /run/secrets/GITHUB_TOKEN):x-oauth-basic@github.com/digitalbiology/single-cell-report.git ./ \
+    && git -c "http.extraHeader=Authorization: Basic $(printf 'x-access-token:%s' "$(cat /run/secrets/GITHUB_TOKEN)" | base64 -w0)" \
+    clone --depth 1 --branch v1.1.0-beta.7 https://github.com/digitalbiology/single-cell-report.git ./ \
     && for FILE in $(cat .dockerignore); do rm -rf $FILE; done \
-    && rm -rf .dockerignore .git* \
+    && rm -rf .dockerignore .git* README.md \
     && npm i --cache ${NPM_CONFIG_CACHE}
 
 # Adding Bio-Rad bin to path

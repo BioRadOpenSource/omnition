@@ -5,7 +5,8 @@
 # Set up image version arg and cont dir arg
 ARG IMAGE_VERSION
 ARG CONT_DIR
-ARG STAGE=""
+# Base image stage suffix: "-dev" for branch builds, "" or "-test" on deploy tags
+ARG STAGE="-dev"
 
 # Starting with image already containing mamba
 FROM bioraddbg/omnition-base${STAGE}:${IMAGE_VERSION}
