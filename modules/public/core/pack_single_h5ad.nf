@@ -17,7 +17,7 @@ process PACK_SINGLE_H5AD {
     tuple val(sampleId), path("${sampleId}*.h5ad"), emit: h5ad
 
     script:
-    def summaryArg = summary.name == 'NO_FILE' ? "" : "-d ${summary}"
+    def summaryArg = summary ? "-d ${summary}" : ""
     """
     publicCoreBuildH5ad.py -m ${mtx} -b ${barcodes} -f ${features} ${summaryArg} -e ${embedding} -n ${sampleId}
     """

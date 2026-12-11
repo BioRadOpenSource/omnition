@@ -100,7 +100,7 @@ workflow CITESEQ_ANALYSIS {
 
     // Adding antibody counts in a future release - create placeholder channel
     ch_summarize_expression_count = CELL_FILTERING_MERGING.out.matrix
-        .map { tuple(it[0], file('NO_FILE')) }
+        .map { tuple(it[0], []) }
 
     // Aggregate data into an H5AD format
     PACK_SINGLE_H5AD(
